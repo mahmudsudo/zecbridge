@@ -73,7 +73,7 @@ export default function Home() {
     setBusy(true); setMessage("");
     try {
       if (!connection) throw new Error("Connect Noir Wallet first.");
-      if (!/^\d+(\.\d{1,8})?$/.test(amount) || Number(amount) <= 0) throw new Error("Enter a positive ZEC amount with up to 8 decimal places.");
+      if (!/^\d+(\.\d{1,8})?$/.test(amount) || BigInt(amount.replace(".", "")) <= 0n) throw new Error("Enter a positive ZEC amount with up to 8 decimal places.");
       if (!to.trim()) throw new Error("Enter a shielded Zcash recipient address.");
       const wallet = getNoirWallet();
       if (!wallet) throw new Error("Noir Wallet is unavailable.");
