@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
       originAsset: ZEC_ASSET,
       destinationAsset: BNB_USDT_ASSET,
       privacy: "Zcash origin-chain deposits are transparent-address only on this 1Click route. The deposit and source UTXO may be publicly linkable.",
+      feeNotice: !process.env.ONECLICK_JWT ? "The unauthenticated 1Click fee schedule may include an additional 0.25% provider fee." : null,
       quote: payload,
     });
   } catch (error) {
