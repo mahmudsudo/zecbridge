@@ -57,7 +57,7 @@ Code: https://github.com/mahmudsudo/zecbridge
 - [x] Live web demo
 - [x] Noir Wallet Zcash integration
 - [x] Live quote, deposit and settlement code
-- [ ] Configure server-side ONECLICK_API_KEY on Render
+- [ ] Optionally configure ONECLICK_JWT or ONECLICK_API_KEY on Render; otherwise disclose the 0.25% unauthenticated provider fee
 - [ ] Complete a small verifiable end-to-end ZEC → BNB USDT transfer
 - [ ] Record Zcash and destination-chain transaction hashes
 - [ ] Publish X post and upload video pitch
