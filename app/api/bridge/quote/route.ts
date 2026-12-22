@@ -43,7 +43,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The required ZEC or BNB USDT route is not currently listed by 1Click." }, { status: 503 });
     }
 
-    const amountAtomic = (BigInt(Math.round(Number(amount) * 1e8))).toString();
+    const [whole, fraction = ""] = amount.split(".");
+    const amountAtomic = (BigInt(whole) * 100_000_000n + BigInt(fraction.padEnd(8, "0"))).toString();
     const quoteRequest = {
       dry: false,
       swapType: "EXACT_INPUT",
