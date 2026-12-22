@@ -46,7 +46,7 @@ Install the official Noir Wallet browser extension and set it to Zcash Mainnet. 
 - `ONECLICK_API_KEY` (optional partner API key)
 - `ONECLICK_JWT` (optional authenticated quote schedule)
 
-Without a partner API key, 1Click may apply its additional unauthenticated quote fee. Review the live quote before sending.
+The live quote endpoint requires a 1Click partner API key. Keep it server-side and never expose it as a `NEXT_PUBLIC_*` variable. Review the live quote before sending.
 
 ## Safety
 
