@@ -31,6 +31,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Connect a Zcash mainnet wallet with a transparent refund address." }, { status: 400 });
   }
 
+  if (!process.env.ONECLICK_API_KEY) {
+    return NextResponse.json({ error: "Configure ONECLICK_API_KEY on the server before creating a bridge quote. 1Click requires partner authentication." }, { status: 503 });
+  }
+
   try {
     const tokenResponse = await fetch(`${BASE}/v0/tokens`, {
       headers: headers(), cache: "no-store", signal: AbortSignal.timeout(10_000),
