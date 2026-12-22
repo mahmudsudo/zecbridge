@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
   const memo = body.memo;
   if (typeof depositAddress !== "string" || !depositAddress || depositAddress.length > 256 ||
       typeof txHash !== "string" || !/^(0x)?[a-fA-F0-9]{64}$/.test(txHash) ||
-      (memo !== undefined && memo !== null && typeof memo !== "string")) {
+      (memo !== undefined && memo !== null && (typeof memo !== "string" || memo.length > 256))) {
     return NextResponse.json({ error: "A deposit address and valid Zcash transaction ID are required." }, { status: 400 });
   }
   const headers: Record<string, string> = { "Content-Type": "application/json" };
