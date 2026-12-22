@@ -1,117 +1,43 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { getNoirWallet } from "@noir-wallet/sdk";
 
-type Connection = { shielded?: string; transparent?: string; accounts?: unknown[] };
-type Balance = { available?: string; shielded?: string; accounts?: unknown[] };
+type Conn = { shielded?: string; transparent?: string };
+type Bal = { available?: string; shielded?: string };
+type Quote = { depositAddress: string; amountIn: string; amountOut?: string | null; minAmountOut?: string | null; privacy: string };
 
-declare global {
-  interface Window { ethereum?: { request(args: { method: string; params?: unknown[] }): Promise<unknown> } }
-}
+declare global { interface Window { ethereum?: { request(args: { method: string; params?: unknown[] }): Promise<unknown> } } }
 
 export default function Home() {
-  const [connection, setConnection] = useState<Connection | null>(null);
-  const [balance, setBalance] = useState<Balance | null>(null);
-  const [bnbAddress, setBnbAddress] = useState("");
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [connection,setConnection]=useState<Conn|null>(null);
+  const [balance,setBalance]=useState<Bal|null>(null);
+  const [bnb,setBnb]=useState("");
+  const [bridgeAmount,setBridgeAmount]=useState("0.01");
+  const [quote,setQuote]=useState<Quote|null>(null);
+  const [txid,setTxid]=useState("");
+  const [bridgeStatus,setBridgeStatus]=useState("");
+  const [recipient,setRecipient]=useState("");
+  const [sendAmount,setSendAmount]=useState("");
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const wallet = getNoirWallet();
-        const existing = await wallet?.zcash.getAccounts();
-        if (active && existing) {
-          setConnection(existing as Connection);
-          const current = await wallet?.zcash.getBalance();
-          if (active && current) setBalance(current as Balance);
-        }
-      } catch { /* Silent reconnect is optional; user can connect manually. */ }
-    })();
-    return () => { active = false; };
-  }, []);
+  useEffect(()=>{let active=true;(async()=>{try{const w=getNoirWallet();const c=await w?.zcash.getAccounts();if(active&&c){setConnection(c as Conn);setBalance(await w?.zcash.getBalance() as Bal);}}catch{}})();return()=>{active=false};},[]);
 
-  async function connectZec() {
-    setBusy(true); setMessage("");
-    try {
-      const wallet = getNoirWallet();
-      if (!wallet) throw new Error("Noir Wallet is not detected. Install the official Noir Wallet extension.");
-      const result = await wallet.zcash.connect();
-      setConnection(result as Connection);
-      setBalance(await wallet.zcash.getBalance() as Balance);
-      setMessage("Noir Wallet connected. Confirm the wallet is in the network mode you intend to use.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Wallet connection failed."); }
-    finally { setBusy(false); }
-  }
-
-  async function refreshBalance() {
-    try {
-      const wallet = getNoirWallet();
-      if (!wallet) throw new Error("Noir Wallet is not installed.");
-      setBalance(await wallet.zcash.getBalance() as Balance);
-      setMessage("ZEC balance refreshed.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not refresh balance."); }
-  }
-
-  async function connectBnb() {
-    setMessage("");
-    try {
-      if (!window.ethereum) throw new Error("No EVM wallet detected.");
-      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" }) as string[];
-      const chain = await window.ethereum.request({ method: "eth_chainId" }) as string;
-      if (chain !== "0x61") throw new Error("Switch your EVM wallet to BNB Smart Chain Testnet (chain ID 97) and reconnect.");
-      setBnbAddress(accounts[0] ?? "");
-      setMessage("BNB Smart Chain Testnet wallet connected.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "BNB wallet connection failed."); }
-  }
-
-  async function sendZec() {
-    setBusy(true); setMessage("");
-    try {
-      if (!connection) throw new Error("Connect Noir Wallet first.");
-      if (amount.length > 24) throw new Error("Amount is too long.");
-      if (!/^\d+(\.\d{1,8})?$/.test(amount) || BigInt(amount.replace(".", "")) <= 0n) throw new Error("Enter a positive ZEC amount with up to 8 decimal places.");
-      if (!to.trim()) throw new Error("Enter a shielded Zcash recipient address.");
-      const wallet = getNoirWallet();
-      if (!wallet) throw new Error("Noir Wallet is unavailable.");
-      const txid = await wallet.zcash.sendTransaction({ to: to.trim(), amount, fundingSource: "shielded" });
-      setMessage("Wallet approved and broadcast the ZEC transaction. Transaction ID: " + txid);
-      setBalance(await wallet.zcash.getBalance() as Balance);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "ZEC send was not completed."); }
-    finally { setBusy(false); }
-  }
+  async function connectZec(){setBusy(true);try{const w=getNoirWallet();if(!w)throw new Error("Install official Noir Wallet.");const c=await w.zcash.connect();setConnection(c as Conn);setBalance(await w.zcash.getBalance() as Bal);setMessage("Noir Wallet connected. Use Zcash Mainnet mode.");}catch(e){setMessage(e instanceof Error?e.message:"Wallet connection failed.");}finally{setBusy(false);}}
+  async function connectBnb(){try{if(!window.ethereum)throw new Error("No EVM wallet detected.");const accounts=await window.ethereum.request({method:"eth_requestAccounts"}) as string[];let chain=await window.ethereum.request({method:"eth_chainId"}) as string;if(chain!=="0x38"){await window.ethereum.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x38"}]});chain=await window.ethereum.request({method:"eth_chainId"}) as string;}if(chain!=="0x38")throw new Error("Switch to BNB Smart Chain Mainnet.");setBnb(accounts[0]??"");}catch(e){setMessage(e instanceof Error?e.message:"BNB connection failed.");}}
+  async function refresh(){try{const w=getNoirWallet();if(!w)throw new Error("Noir Wallet unavailable.");setBalance(await w.zcash.getBalance() as Bal);}catch(e){setMessage(e instanceof Error?e.message:"Balance refresh failed.");}}
+  async function getQuote(){setBusy(true);setQuote(null);setBridgeStatus("");try{if(!connection?.transparent||!/^t[13]/.test(connection.transparent))throw new Error("A Zcash transparent t-address is required. 1Click does not support shielded z-address deposits.");if(!/^0x[a-fA-F0-9]{40}$/.test(bnb))throw new Error("Connect a BNB mainnet destination wallet.");if(!/^\d+(\.\d{1,8})?$/.test(bridgeAmount)||Number(bridgeAmount)<=0)throw new Error("Enter a positive ZEC amount (max 8 decimals).");const r=await fetch("/api/bridge/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount:bridgeAmount,recipient:bnb,refundTo:connection.transparent})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Quote request failed.");setQuote(d);setBridgeStatus("Live quote created. No funds have moved yet.");}catch(e){setMessage(e instanceof Error?e.message:"Could not create quote.");}finally{setBusy(false);}}
+  async function execute(){if(!quote)return;setBusy(true);setMessage("");try{const w=getNoirWallet();if(!w)throw new Error("Noir Wallet unavailable.");setBridgeStatus("Waiting for Noir Wallet approval. Confirm transparent funding, amount and deposit address.");const hash=await w.zcash.sendTransaction({to:quote.depositAddress,amount:bridgeAmount,fundingSource:"transparent"});setTxid(hash);setBridgeStatus("ZEC deposit broadcast. Tracking 1Click settlement…");await fetch("/api/bridge/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({depositAddress:quote.depositAddress,txHash:hash})}).catch(()=>null);for(let i=0;i<180;i++){const r=await fetch("/api/bridge/status?depositAddress="+encodeURIComponent(quote.depositAddress),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Status lookup failed.");const s=String(d.status??"UNKNOWN");setBridgeStatus("1Click status: "+s);if(["SUCCESS","REFUNDED","FAILED"].includes(s)){if(s==="SUCCESS"){const h=d.swapDetails?.destinationChainTxHashes?.[0]?.hash??d.swapDetails?.destinationChainTxHash??"";setBridgeStatus("Settled successfully on BNB Chain. "+(h?"Destination tx: "+h:""));setBalance(await w.zcash.getBalance() as Bal);}else setBridgeStatus("Route ended: "+s+". Check refund and transaction details before retrying.");return;}await new Promise(resolve=>setTimeout(resolve,5000));}setBridgeStatus("Still processing. Deposit was sent; check status before retrying.");}catch(e){setMessage(e instanceof Error?e.message:"Bridge execution failed.");}finally{setBusy(false);}}
+  async function sendShielded(){setBusy(true);try{if(!connection)throw new Error("Connect Noir Wallet.");if(!/^\d+(\.\d{1,8})?$/.test(sendAmount)||Number(sendAmount)<=0)throw new Error("Enter a valid ZEC amount.");if(!recipient.trim())throw new Error("Enter a Zcash recipient.");const w=getNoirWallet();if(!w)throw new Error("Noir Wallet unavailable.");const hash=await w.zcash.sendTransaction({to:recipient.trim(),amount:sendAmount,fundingSource:"shielded"});setMessage("Shielded ZEC transaction broadcast: "+hash);setBalance(await w.zcash.getBalance() as Bal);}catch(e){setMessage(e instanceof Error?e.message:"Send failed.");}finally{setBusy(false);}}
 
   return <main>
-    <header><div className="eyebrow">Shielded Labs × NoirWallet · BNB Chain Privacy Hackathon</div><h1>ZEC, with a destination.</h1><p>Connect a Zcash wallet, inspect shielded funds, and prepare a BNB Smart Chain destination. The current build demonstrates genuine Noir Wallet access and user-approved ZEC sends; cross-chain settlement is a separate integration gate.</p><span className="pill">No custody · Wallet approval required</span></header>
-    <section className="panel">
-      <h2>1. Connect your wallets</h2>
-      <button onClick={connectZec} disabled={busy}>Connect Noir Wallet</button>
-      <button className="secondary" onClick={connectBnb}>Connect BNB Testnet wallet</button>
-      <div className="grid" style={{marginTop:16}}>
-        <div><label>Zcash shielded address</label><div className="result">{connection?.shielded ?? "Not connected"}</div></div>
-        <div><label>Zcash transparent address</label><div className="result">{connection?.transparent ?? "Not connected"}</div></div>
-        <div><label>BNB Smart Chain Testnet address</label><div className="result">{bnbAddress || "Not connected"}</div></div>
-        <div><label>Available ZEC</label><div className="stat">{balance?.available ?? "—"}</div><p className="note">Balance is supplied by Noir Wallet, not inferred from a public address.</p><button className="secondary" onClick={refreshBalance} disabled={!connection}>Refresh balance</button></div>
-      </div>
-    </section>
-    <section className="panel">
-      <h2>2. Send shielded ZEC</h2>
-      <div className="grid">
-        <div><label>Shielded Zcash recipient</label><input value={to} onChange={e=>setTo(e.target.value)} placeholder="u1… or supported shielded address" /></div>
-        <div><label>Amount (ZEC)</label><input value={amount} onChange={e=>setAmount(e.target.value)} inputMode="decimal" placeholder="0.01" /></div>
-      </div>
-      <button onClick={sendZec} disabled={busy || !connection}>Review and send in Noir Wallet</button>
-      <p className="note">The app requests a shielded funding source. Noir Wallet constructs the Zcash transaction, calculates fees, requests approval, and broadcasts it. Verify the recipient and amount in the wallet before approving.</p>
-    </section>
-    {message && <section className="panel"><h2>Activity</h2><div className="result">{message}</div></section>}
-    <section className="panel">
-      <h2>3. Cross-chain settlement status</h2>
-      <div className="result">BNB destination: {bnbAddress || "Not connected"}\nZEC → BNB bridge/settlement: NOT IMPLEMENTED\nAtomicity / trustless guarantee: NOT CLAIMED</div>
-      <p className="note">A ZEC send is not proof of a BNB-side transfer. The next milestone is a verified deposit/attestation and BNB-side settlement mechanism with explicit custody, relayer, and finality assumptions.</p>
-    </section>
+    <header><div className="eyebrow">Shielded Labs × NoirWallet · BNB Chain Privacy Hackathon</div><h1>ZEC, with a destination.</h1><p>Bridge ZEC into BNB Smart Chain USDT through NEAR Intents 1Click. Review a live quote, approve the ZEC deposit in Noir Wallet, and track settlement.</p><span className="pill">Self-custody · User-approved · Cross-chain</span></header>
+    <section className="panel"><h2>1. Connect wallets</h2><button onClick={connectZec} disabled={busy}>Connect Noir Wallet</button><button className="secondary" onClick={connectBnb} disabled={busy}>Connect BNB Mainnet</button><div className="grid" style={{marginTop:16}}><div><label>Zcash shielded address</label><div className="result">{connection?.shielded??"Not connected"}</div></div><div><label>Zcash transparent address</label><div className="result">{connection?.transparent??"Not connected"}</div></div><div><label>BNB destination</label><div className="result">{bnb||"Not connected"}</div></div><div><label>Available ZEC</label><div className="stat">{balance?.available??"—"}</div><button className="secondary" onClick={refresh} disabled={!connection}>Refresh</button></div></div></section>
+    <section className="panel"><h2>2. Bridge ZEC to BNB USDT</h2><p>1Click supports transparent Zcash addresses only. The bridge sends ZEC from a transparent t-address to a quote-specific deposit address, then routes USDT to your BNB wallet.</p><label>ZEC amount</label><input value={bridgeAmount} onChange={e=>setBridgeAmount(e.target.value)} inputMode="decimal" placeholder="0.01"/><button onClick={getQuote} disabled={busy||!connection||!bnb}>Get live ZEC → BNB quote</button>
+    {quote&&<div className="result" style={{marginTop:14}}><strong>Quote ready</strong><p>Input: {quote.amountIn} ZEC</p><p>Expected output: {quote.amountOut??"See provider details"} USDT</p>{quote.minAmountOut&&<p>Minimum: {quote.minAmountOut} USDT</p>}<p style={{wordBreak:"break-all"}}>Deposit: {quote.depositAddress}</p><p className="note">{quote.privacy}</p><button onClick={execute} disabled={busy}>Send transparent ZEC in Noir Wallet</button></div>}
+    {bridgeStatus&&<div className="result" style={{marginTop:12}}><strong>Settlement</strong><p>{bridgeStatus}</p>{txid&&<p>Zcash tx: {txid}</p>}</div>}<p className="note">A quote does not move funds. The wallet prompts for approval before the ZEC transfer. Use Noir Wallet 1.0.27+ for the explicit transparent funding option.</p></section>
+    <section className="panel"><h2>3. Native shielded ZEC send</h2><label>Shielded recipient</label><input value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="u1…"/><label>Amount (ZEC)</label><input value={sendAmount} onChange={e=>setSendAmount(e.target.value)} inputMode="decimal" placeholder="0.01"/><button onClick={sendShielded} disabled={busy||!connection}>Review shielded send</button></section>
+    {message&&<section className="panel"><h2>Activity</h2><div className="result">{message}</div></section>}
+    <section className="panel"><h2>Privacy boundary and route</h2><div className="columns"><div className="tile"><strong>Quote</strong><p>1Click resolves a ZEC-to-BNB USDT route and returns a unique deposit address.</p></div><div className="tile"><strong>Approve</strong><p>Noir Wallet signs and broadcasts the ZEC transfer only after your approval.</p></div><div className="tile"><strong>Settle</strong><p>NEAR Intents processes the swap and delivers USDT to your BNB address.</p></div></div><p className="note">Privacy limitation: NEAR Intents documents Zcash support as transparent-address only. This bridge can expose and link source UTXOs; it is a practical cross-chain integration, not a shielded ZEC bridge. Do not send funds you are unwilling to test.</p></section>
   </main>;
 }
