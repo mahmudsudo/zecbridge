@@ -39,6 +39,8 @@ The current 1Click Zcash route is transparent-address only. The app makes that l
 Demo: https://zecbridge.onrender.com
 Code: https://github.com/mahmudsudo/zecbridge
 
+@BNBCHAIN #BNBPrivacyHackathon
+
 ## 3-minute video outline
 0:00–0:25 — Problem: ZEC holders need practical ways to use ZEC across ecosystems without giving up control of their wallet.
 
