@@ -8,8 +8,10 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 }); }
   const depositAddress = body.depositAddress;
   const txHash = body.txHash;
+  const memo = body.memo;
   if (typeof depositAddress !== "string" || !depositAddress || depositAddress.length > 256 ||
-      typeof txHash !== "string" || !/^[a-fA-F0-9]{64}$/.test(txHash.replace(/^0x/, ""))) {
+      typeof txHash !== "string" || !/^(0x)?[a-fA-F0-9]{64}$/.test(txHash) ||
+      (memo !== undefined && memo !== null && typeof memo !== "string")) {
     return NextResponse.json({ error: "A deposit address and valid Zcash transaction ID are required." }, { status: 400 });
   }
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -17,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     const response = await fetch(`${BASE}/v0/deposit/submit`, {
       method: "POST", headers,
-      body: JSON.stringify({ depositAddress, txHash }),
+      body: JSON.stringify({ depositAddress, txHash, ...(memo ? { memo } : {}) }),
       cache: "no-store", signal: AbortSignal.timeout(10_000),
     });
     const payload = await response.json().catch(() => null);
