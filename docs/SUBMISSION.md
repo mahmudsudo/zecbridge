@@ -16,18 +16,21 @@ ZECBridge connects a Noir Wallet Zcash account to a BNB Smart Chain destination.
 
 The app also keeps a separate native shielded ZEC send flow.
 
-Privacy boundary: the 1Click Zcash route supports transparent t1/t3 addresses only. The cross-chain bridge uses transparent funding and can expose or link source UTXOs. It is not a shielded ZEC bridge. This limitation is disclosed in the UI.
+Privacy boundary: the 1Click Zcash route supports transparent t-addresses only. The cross-chain bridge uses transparent funding and can expose or link source UTXOs. It is not a shielded ZEC bridge. This limitation is disclosed in the UI.
+
+## Current integration constraints
+- 1Click has no testnet.
+- Current 1Click documentation lists a $1,000 minimum for chain-to-chain routes when either side is BNB Chain. The minimum is subject to change and route-specific minimums may be higher.
+- Unauthenticated quotes may incur an additional 0.25% provider fee. A partner JWT enables the authenticated fee schedule; a partner API key is not universally required.
+- Do not record a successful settlement until a real transaction has completed.
 
 ## Demo sequence
 1. Connect Noir Wallet on Zcash mainnet.
 2. Connect an EVM wallet on BNB Smart Chain mainnet.
-3. Enter a small ZEC amount and request a live quote.
-4. Show expected BNB USDT output and quote-specific deposit address.
-5. Explain the transparent-address limitation before approving anything.
-6. Send a small test deposit from Noir Wallet.
-7. Show Zcash transaction hash and 1Click settlement status, then BNB destination transaction hash.
-
-Do not record a successful settlement until a real transaction has completed.
+3. Request a live ZEC-to-BNB USDT quote and inspect the provider's accepted minimum, expected output and quote-specific deposit address.
+4. Explain the transparent-address limitation before approving anything.
+5. Only perform a mainnet deposit if the user knowingly accepts the amount, fees and privacy implications.
+6. Show the Zcash transaction hash and 1Click settlement status, then the BNB destination transaction hash if settlement completes.
 
 ## X post draft
 ZEC should have a practical route into BNB Chain.
@@ -46,7 +49,7 @@ Code: https://github.com/mahmudsudo/zecbridge
 
 0:25–0:55 — Product: introduce ZECBridge: Noir Wallet on the Zcash side, BNB Smart Chain on the destination side, and NEAR Intents for routing.
 
-0:55–1:35 — Quote demo: connect both wallets, request a small ZEC-to-BNB USDT quote, and inspect the quote-specific deposit address and expected output.
+0:55–1:35 — Quote demo: connect both wallets, request a live ZEC-to-BNB USDT quote, and inspect the quote-specific deposit address and expected output.
 
 1:35–2:00 — Privacy honesty: show the transparent funding warning. Explain that current 1Click Zcash support accepts transparent t-addresses only, so this flow is not a shielded bridge.
 
@@ -59,8 +62,8 @@ Code: https://github.com/mahmudsudo/zecbridge
 - [x] Live web demo
 - [x] Noir Wallet Zcash integration
 - [x] Live quote, deposit and settlement code
-- [ ] Optionally configure ONECLICK_JWT or ONECLICK_API_KEY on Render; otherwise disclose the 0.25% unauthenticated provider fee
-- [ ] Complete a small verifiable end-to-end ZEC → BNB USDT transfer
+- [ ] Verify live quote behavior and provider minimums
+- [ ] Complete a verifiable end-to-end ZEC → BNB USDT transfer only if acceptable mainnet conditions are met
 - [ ] Record Zcash and destination-chain transaction hashes
 - [ ] Publish X post and upload video pitch
 - [ ] Paste all links and transaction evidence into HackQuest
