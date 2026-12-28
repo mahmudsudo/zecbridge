@@ -5,6 +5,7 @@ const BASE = process.env.ONECLICK_BASE_URL ?? "https://1click.chaindefuser.com";
 function headers() {
   const result: Record<string, string> = {};
   if (process.env.ONECLICK_API_KEY) result["X-API-Key"] = process.env.ONECLICK_API_KEY;
+  if (process.env.ONECLICK_JWT) result.Authorization = `Bearer ${process.env.ONECLICK_JWT}`;
   return result;
 }
 
